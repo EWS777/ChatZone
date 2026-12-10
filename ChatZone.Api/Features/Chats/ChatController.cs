@@ -30,7 +30,7 @@ public class ChatController(IMediator mediator) : ControllerBase
     }
     
     [HttpGet]
-    [Route("")]
+    [Route("person-info")]
     public async Task<ActionResult<GetChatPersonInfoResponse>> GetChatPersonInfo(CancellationToken cancellationToken)
     {
         var idPerson = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
