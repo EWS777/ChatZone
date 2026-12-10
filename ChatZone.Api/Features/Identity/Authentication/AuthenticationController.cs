@@ -28,7 +28,7 @@ public class AuthenticationController(
     [AllowAnonymous]
     [HttpPost]
     [Route("login")]
-    public async Task<LoginResponse> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);
 
@@ -50,13 +50,13 @@ public class AuthenticationController(
             });
         }
         
-        return result.Match<LoginResponse>(x => x, x => throw x);
+        return result.Match<IActionResult>(_ => Ok(new { message = "Login has completed successfully!" }), x => throw x);
     }
 
     [AllowAnonymous]
     [HttpPost]
     [Route("refresh")]
-    public async Task<ActionResult<RefreshResponse>> Refresh(CancellationToken cancellationToken)
+    public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var oldRefreshToken = Request.Cookies["RefreshToken"];
         if (string.IsNullOrEmpty(oldRefreshToken)) return UnprocessableEntity(new { message = "Refresh token is missing in cookies!" });
@@ -84,7 +84,7 @@ public class AuthenticationController(
             });
         }
         
-        return result.Match<RefreshResponse>(x => x, x => throw x);
+        return result.Match<IActionResult>(_ => Ok(new { message = "Tokens have been refreshed!" }), x => throw x);
     }
 
     [ValidateAntiForgeryToken]
