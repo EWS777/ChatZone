@@ -2,9 +2,10 @@ namespace ChatZone.Core.Models.Enums;
 
 public enum AgeList
 {
-    Age18To20,
+    None,
+    Age18To22,
     Age23To25,
-    Age25To30,
-    Age30To40,
-    Age40
+    Age26To30,
+    Age31To39,
+    Age40Plus
 }

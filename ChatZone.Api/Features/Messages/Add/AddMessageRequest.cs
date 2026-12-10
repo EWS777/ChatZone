@@ -3,7 +3,7 @@ using MediatR;
 
 namespace ChatZone.Features.Messages.Add;
 
-public class AddMessageRequest : IRequest<Result<bool>>
+public class AddMessageRequest : IRequest<Result<AddMessageResponse>>
 {
     public required string Message { get; set; }
     public int IdSender { get; set; }

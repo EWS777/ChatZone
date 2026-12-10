@@ -43,7 +43,8 @@ public class GetMessageHandler(
                 {
                     IdSender = x.IdSender,
                     Message = x.Message,
-                    CreatedAt = x.CreatedAt
+                    CreatedAt = x.CreatedAt,
+                    SenderUsername = x.Person.Username
                 })
                 .ToListAsync(cancellationToken);
 

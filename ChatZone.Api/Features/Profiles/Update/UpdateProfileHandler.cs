@@ -25,7 +25,7 @@ public class UpdateProfileHandler(
         if (isUsernameChanged)
         {
             var isUsernameTaken = await dbContext.Persons.AnyAsync(x => x.Username == request.Username, cancellationToken);
-            if (isUsernameTaken) return Result<UpdateProfileResponse>.Failure(new IsExistsException("This username is exists!"));
+            if (isUsernameTaken) return Result<UpdateProfileResponse>.Failure(new IsExistsException("This username already exists!"));
             
             person.Username = request.Username;
             

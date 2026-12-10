@@ -29,7 +29,7 @@ public class ChatZoneHub(IMediator mediator, ChatGroupManager chatGroupManager) 
             IsSingleChat = isSingleChat,
             CreatedAt = createdAt
         });
-        if (result.IsSuccess) await Clients.Group(ChatGroupNames.For(idGroup, isSingleChat)).SendAsync("Receive", int.Parse(idSender), message, createdAt);
+        if (result.IsSuccess) await Clients.Group(ChatGroupNames.For(idGroup, isSingleChat)).SendAsync("Receive", int.Parse(idSender), message, createdAt, result.Value.SenderUsername);
         else throw new HubException(result.Exception.Message);
     }
     

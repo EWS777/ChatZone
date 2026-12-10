@@ -25,11 +25,16 @@ public class LoginHandler(
             ? await dbContext.Persons.SingleOrDefaultAsync(x => x.Email == request.UsernameOrEmail, cancellationToken)
             : await dbContext.Persons.SingleOrDefaultAsync(x => x.Username == request.UsernameOrEmail, cancellationToken);
 
-        if (person is null || person.Role != PersonRole.User) return Result<LoginResponse>.Failure(new ForbiddenAccessException("Email or password is not correct!"));
+        if (person is null) return Result<LoginResponse>.Failure(new ForbiddenAccessException("Email or password is not correct!"));
 
         var currentHashedCode = SecurityHelper.GetHashedPasswordWithSalt(request.Password, person.Salt, configuration);
 
         if (currentHashedCode != person.Password)
+            return Result<LoginResponse>.Failure(new ForbiddenAccessException("Email or password is not correct!"));
+        
+        if (person.Role == PersonRole.Unconfirmed)
+            return Result<LoginResponse>.Failure(new ForbiddenAccessException("Please confirm your email first: check your inbox for the confirmation link."));
+        if (person.Role != PersonRole.User)
             return Result<LoginResponse>.Failure(new ForbiddenAccessException("Email or password is not correct!"));
 
         var generatedAccessToken = token.GenerateJwtToken(person.Username, person.Role, person.IdPerson);
