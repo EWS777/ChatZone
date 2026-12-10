@@ -1,12 +1,15 @@
 ﻿using ChatZone.Core.Extensions.Exceptions;
 using ChatZone.Shared.Context;
 using ChatZone.Shared.DTOs;
+using ChatZone.Shared.Hubs;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChatZone.Features.GroupMembers.LeaveGroup;
 
-public class LeaveGroupHandler(ChatZoneDbContext dbContext) : IRequestHandler<LeaveGroupRequest, Result<bool>>
+public class LeaveGroupHandler(
+    ChatZoneDbContext dbContext,
+    ChatGroupManager chatGroupManager) : IRequestHandler<LeaveGroupRequest, Result<bool>>
 {
     public async Task<Result<bool>> Handle(LeaveGroupRequest request, CancellationToken cancellationToken)
     {
@@ -21,6 +24,7 @@ public class LeaveGroupHandler(ChatZoneDbContext dbContext) : IRequestHandler<Le
         
         dbContext.GroupMembers.Remove(groupMember);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await chatGroupManager.RemoveFromGroupAsync(request.IdPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         return Result<bool>.Ok(true);
     }
 }

@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace ChatZone.Shared.Hubs;
 
-public class ChatZoneHub(IMediator mediator) : Hub
+public class ChatZoneHub(IMediator mediator, ChatGroupManager chatGroupManager) : Hub
 {
     private static readonly ConcurrentDictionary<string, CancellationTokenSource> _activeSearches = new();
 
@@ -29,7 +29,7 @@ public class ChatZoneHub(IMediator mediator) : Hub
             IsSingleChat = isSingleChat,
             CreatedAt = createdAt
         });
-        if (result.IsSuccess) await Clients.Group(idGroup.ToString()).SendAsync("Receive", int.Parse(idSender), message, createdAt);
+        if (result.IsSuccess) await Clients.Group(ChatGroupNames.For(idGroup, isSingleChat)).SendAsync("Receive", int.Parse(idSender), message, createdAt);
         else throw new HubException(result.Exception.Message);
     }
     
@@ -38,9 +38,11 @@ public class ChatZoneHub(IMediator mediator) : Hub
         var idPerson = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!string.IsNullOrEmpty(idPerson))
         {
+            chatGroupManager.AddConnection(int.Parse(idPerson), Context.ConnectionId);
+
             var groupChatResult = await mediator.Send(new GetActiveChatRequest { IdPerson = int.Parse(idPerson) });
             if (groupChatResult.IsSuccess && groupChatResult.Value.IsSingleChat != null && groupChatResult.Value.IdChat != null)
-                await Groups.AddToGroupAsync(Context.ConnectionId, groupChatResult.Value.IdChat.ToString()!);
+                await Groups.AddToGroupAsync(Context.ConnectionId, ChatGroupNames.For(groupChatResult.Value.IdChat.Value, groupChatResult.Value.IsSingleChat.Value));
         }
         
         await base.OnConnectedAsync();
@@ -50,7 +52,10 @@ public class ChatZoneHub(IMediator mediator) : Hub
     {
         var idPerson = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!string.IsNullOrEmpty(idPerson))
+        {
+            chatGroupManager.RemoveConnection(int.Parse(idPerson), Context.ConnectionId);
             await mediator.Send(new CancelPersonRequest { IdPerson = int.Parse(idPerson) });
+        }
 
         await base.OnDisconnectedAsync(exception);
     }
@@ -69,7 +74,7 @@ public class ChatZoneHub(IMediator mediator) : Hub
         var activeChat = await mediator.Send(new GetActiveChatRequest { IdPerson = int.Parse(idPerson) });
         if (!activeChat.IsSuccess || activeChat.Value.IsSingleChat != false || activeChat.Value.IdChat != idGroup) throw new HubException("You are not a member of this group!");
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, idGroup.ToString());
+        await Groups.AddToGroupAsync(Context.ConnectionId, ChatGroupNames.Group(idGroup));
         await Clients.Caller.SendAsync("ChatCreated");
     }
 

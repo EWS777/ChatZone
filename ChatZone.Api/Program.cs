@@ -63,6 +63,7 @@ builder.Services.AddEndpointsApiExplorer(); //to create Swagger
 builder.Services.AddSwaggerGen(); //to create Swagger
 builder.Services.AddControllersWithViews(); //find all classes derived from ControllerBase which can be used
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<ChatGroupManager>();
 
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();

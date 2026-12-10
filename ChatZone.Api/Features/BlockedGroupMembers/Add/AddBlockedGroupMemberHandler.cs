@@ -11,7 +11,8 @@ namespace ChatZone.Features.BlockedGroupMembers.Add;
 
 public class AddBlockedGroupMemberHandler(
     ChatZoneDbContext dbContext,
-    IHubContext<ChatZoneHub> hubContext) : IRequestHandler<AddBlockedGroupRequest, Result<bool>>
+    IHubContext<ChatZoneHub> hubContext,
+    ChatGroupManager chatGroupManager) : IRequestHandler<AddBlockedGroupRequest, Result<bool>>
 {
     public async Task<Result<bool>> Handle(AddBlockedGroupRequest request, CancellationToken cancellationToken)
     {
@@ -36,6 +37,7 @@ public class AddBlockedGroupMemberHandler(
         }, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        await chatGroupManager.RemoveFromGroupAsync(request.IdBlockedPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         await hubContext.Clients.User(request.IdBlockedPerson.ToString()).SendAsync("BlockedIntoGroupChat", cancellationToken);
         
         return Result<bool>.Ok(true);

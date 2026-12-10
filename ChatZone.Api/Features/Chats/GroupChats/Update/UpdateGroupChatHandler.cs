@@ -46,7 +46,7 @@ public class UpdateGroupChatHandler(
             })
             .SingleAsync(cancellationToken);
         
-        await hubContext.Clients.Group(group.IdGroupChat.ToString()).SendAsync("UpdateGroupChatParam", result, cancellationToken);
+        await hubContext.Clients.Group(ChatGroupNames.Group(group.IdGroupChat)).SendAsync("UpdateGroupChatParam", result, cancellationToken);
         return Result<UpdateGroupChatResponse>.Ok(result);
     }
 }

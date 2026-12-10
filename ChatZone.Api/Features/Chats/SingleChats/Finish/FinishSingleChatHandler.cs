@@ -10,7 +10,8 @@ namespace ChatZone.Features.Chats.SingleChats.Finish;
 
 public class FinishSingleChatHandler(
     ChatZoneDbContext dbContext,
-    IHubContext<ChatZoneHub> hubContext) : IRequestHandler<FinishSingleChatRequest, Result<bool>>
+    IHubContext<ChatZoneHub> hubContext,
+    ChatGroupManager chatGroupManager) : IRequestHandler<FinishSingleChatRequest, Result<bool>>
 {
     public async Task<Result<bool>> Handle(FinishSingleChatRequest request, CancellationToken cancellationToken)
     {
@@ -20,7 +21,9 @@ public class FinishSingleChatHandler(
         singleChat.FinishedAt = DateTimeOffset.UtcNow;
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        await hubContext.Clients.Group(request.IdChat.ToString()).SendAsync("LeftChat", cancellationToken);
+        var groupName = ChatGroupNames.Single(request.IdChat);
+        await hubContext.Clients.Group(groupName).SendAsync("LeftChat", cancellationToken);
+        await chatGroupManager.RemoveFromGroupAsync([singleChat.IdFirstPerson, singleChat.IdSecondPerson], groupName, cancellationToken);
         return Result<bool>.Ok(true);
     }
 }

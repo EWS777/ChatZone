@@ -10,7 +10,8 @@ namespace ChatZone.Features.Chats.GroupChats.Delete;
 
 public class DeleteGroupChatHandler(
     ChatZoneDbContext dbContext,
-    IHubContext<ChatZoneHub> hubContext) : IRequestHandler<DeleteGroupChatRequest, Result<bool>>
+    IHubContext<ChatZoneHub> hubContext,
+    ChatGroupManager chatGroupManager) : IRequestHandler<DeleteGroupChatRequest, Result<bool>>
 {
     public async Task<Result<bool>> Handle(DeleteGroupChatRequest request, CancellationToken cancellationToken)
     {
@@ -19,7 +20,12 @@ public class DeleteGroupChatHandler(
         
         var group = await dbContext.GroupChats.SingleOrDefaultAsync(x => x.IdGroupChat == request.IdGroup, cancellationToken);
         if (group is null) return Result<bool>.Failure(new NotFoundException("Group chat is not found!"));
-        
+
+        var idMembers = await dbContext.GroupMembers
+            .Where(x => x.IdChat == request.IdGroup)
+            .Select(x => x.IdGroupMember)
+            .ToListAsync(cancellationToken);
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -47,7 +53,9 @@ public class DeleteGroupChatHandler(
             return Result<bool>.Failure(new BackendException());
         }
 
-        await hubContext.Clients.Group(request.IdGroup.ToString()).SendAsync("NotifyDeleteGroup", cancellationToken);
+        var groupName = ChatGroupNames.Group(request.IdGroup);
+        await hubContext.Clients.Group(groupName).SendAsync("NotifyDeleteGroup", cancellationToken);
+        await chatGroupManager.RemoveFromGroupAsync(idMembers, groupName, cancellationToken);
         return Result<bool>.Ok(true);
     }
 }

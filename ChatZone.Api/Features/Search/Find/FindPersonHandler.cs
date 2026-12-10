@@ -52,10 +52,11 @@ public class FindPersonHandler(
                     var person2 = matchResult.Value.Person2!;
                     var idGroup = matchResult.Value.IdGroup!.Value;
                     
-                    await hubContext.Groups.AddToGroupAsync(person1.ConnectionId, idGroup.ToString(), cancellationToken);
-                    await hubContext.Groups.AddToGroupAsync(person2.ConnectionId, idGroup.ToString(), cancellationToken);
+                    var groupName = ChatGroupNames.Single(idGroup);
+                    await hubContext.Groups.AddToGroupAsync(person1.ConnectionId, groupName, cancellationToken);
+                    await hubContext.Groups.AddToGroupAsync(person2.ConnectionId, groupName, cancellationToken);
 
-                    await hubContext.Clients.Group(idGroup.ToString()).SendAsync("ChatCreated", cancellationToken);
+                    await hubContext.Clients.Group(groupName).SendAsync("ChatCreated", cancellationToken);
                     return Result<bool>.Ok(true);
                 }
                 
