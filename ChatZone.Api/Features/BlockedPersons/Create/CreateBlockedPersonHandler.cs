@@ -1,4 +1,5 @@
 ﻿using ChatZone.Core.Models;
+using ChatZone.Core.Extensions.Exceptions;
 using ChatZone.Shared.Context;
 using ChatZone.Shared.DTOs;
 using ChatZone.Shared.Hubs;
@@ -15,6 +16,11 @@ public class CreateBlockedPersonHandler(
 {
     public async Task<Result<bool>> Handle(CreateBlockedPersonRequest request, CancellationToken cancellationToken)
     {
+        if (request.IdPartnerPerson == request.IdPerson) return Result<bool>.Failure(new BadRequestException("You can not block yourself!"));
+
+        var isPartnerExists = await dbContext.Persons.AnyAsync(x => x.IdPerson == request.IdPartnerPerson, cancellationToken);
+        if (!isPartnerExists) return Result<bool>.Failure(new NotFoundException("User is not found!"));
+
         var isCurrentPersonBlocked = await dbContext.BlockedPeoples.AnyAsync(x => x.IdBlockerPerson == request.IdPerson && x.IdBlockedPerson == request.IdPartnerPerson, cancellationToken);
         if (!isCurrentPersonBlocked)
         {

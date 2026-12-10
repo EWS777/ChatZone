@@ -22,12 +22,10 @@ public class AddBlockedGroupMemberHandler(
         if (request.IdBlockedPerson == request.IdAdminPerson) return Result<bool>.Failure(new ForbiddenAccessException("You can not block yourself!"));
 
         var groupMember = await dbContext.GroupMembers
-            .Include(x => x.GroupChat)
             .SingleOrDefaultAsync(x => x.IdChat == request.IdChat && x.IdGroupMember == request.IdBlockedPerson, cancellationToken);
         if (groupMember is null) return Result<bool>.Failure(new NotFoundException("Person is not found in group!"));
         
         dbContext.GroupMembers.Remove(groupMember);
-        groupMember.GroupChat.UserCount -= 1;
 
         await dbContext.BlockedGroupMembers.AddAsync(new BlockedGroupMember
         {
@@ -36,6 +34,7 @@ public class AddBlockedGroupMemberHandler(
             BlockedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.RefreshUserCountAsync(request.IdChat, cancellationToken);
 
         await chatGroupManager.RemoveFromGroupAsync(request.IdBlockedPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         await hubContext.Clients.User(request.IdBlockedPerson.ToString()).SendAsync("BlockedIntoGroupChat", cancellationToken);

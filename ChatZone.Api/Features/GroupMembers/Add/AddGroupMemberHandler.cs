@@ -34,9 +34,8 @@ public class AddGroupMemberHandler(ChatZoneDbContext dbContext) : IRequestHandle
             JoinedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
 
-        groupChat.UserCount += 1;
-        
         await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.RefreshUserCountAsync(request.IdGroup, cancellationToken);
         
         return Result<bool>.Ok(true);
     }
