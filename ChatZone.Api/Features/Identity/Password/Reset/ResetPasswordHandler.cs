@@ -16,7 +16,8 @@ public class ResetPasswordHandler(
     public async Task<Result<bool>> Handle(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         var person = await dbContext.Persons.SingleOrDefaultAsync(x => x.Email == request.Email, cancellationToken);
-        if (person is null) return Result<bool>.Failure(new NotFoundException("User is not found!"));
+        // the same response as for existing email, to prevent to guess which email really exist
+        if (person is null) return Result<bool>.Ok(true);
 
         var passwordResetToken = SecurityHelper.GenerateRefreshToken();
         person.PasswordResetToken = SecurityHelper.HashRefreshToken(passwordResetToken);
