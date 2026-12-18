@@ -18,7 +18,6 @@ public class ChatZoneDbContext : DbContext
     public DbSet<GroupChat> GroupChats { get; set; }
     public DbSet<Person> Persons { get; set; }
     public DbSet<QuickMessage> QuickMessages { get; set; }
-    public DbSet<Report> Reports { get; set; }
     public DbSet<Statistic> Statistics { get; set; }
     public DbSet<MatchQueue> MatchQueues { get; set; }
     public DbSet<BlockedGroupMember> BlockedGroupMembers { get; set; }

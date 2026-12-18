@@ -36,8 +36,6 @@ public class Person
     public ICollection<SingleChat> FirstPerson { get; set; } = new List<SingleChat>();
     public ICollection<SingleChat> SecondPerson { get; set; } = new List<SingleChat>();
     public ICollection<SingleMessage> SingleMessages { get; set; } = new List<SingleMessage>();
-    public ICollection<Report> Reporter { get; set; } = new List<Report>();
-    public ICollection<Report> Reported { get; set; } = new List<Report>();
     public ICollection<GroupMessage> GroupMessages { get; set; } = new List<GroupMessage>();
     public ICollection<BlockedGroupMember> BlockedGroupMembers { get; set; } = new List<BlockedGroupMember>();
     public GroupMember GroupMember { get; set; }

@@ -9,5 +9,4 @@ public class GroupMessage
     public int IdChat { get; set; }
     public Person Person { get; set; }
     public GroupChat GroupChat { get; set; }
-    public Report Report { get; set; }
 }

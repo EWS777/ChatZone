@@ -9,6 +9,4 @@ public class SingleMessage
     public int IdChat { get; set; }
     public SingleChat SingleChat { get; set; }
     public Person Sender { get; set; }
-
-    public Report Report { get; set; }
 }

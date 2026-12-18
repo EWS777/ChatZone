@@ -421,51 +421,6 @@ namespace ChatZone.Migrations
                     b.ToTable("QuickMessage", (string)null);
                 });
 
-            modelBuilder.Entity("ChatZone.Core.Models.Report", b =>
-                {
-                    b.Property<int>("IdReport")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdReport"));
-
-                    b.Property<int?>("IdGroupMessageReport")
-                        .HasColumnType("int");
-
-                    b.Property<int>("IdReported")
-                        .HasColumnType("int");
-
-                    b.Property<int>("IdReporter")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("IdSingleMessageReport")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ReportMessage")
-                        .IsRequired()
-                        .HasMaxLength(1024)
-                        .HasColumnType("nvarchar(1024)");
-
-                    b.Property<int>("ReportTheme")
-                        .HasColumnType("int");
-
-                    b.HasKey("IdReport");
-
-                    b.HasIndex("IdGroupMessageReport")
-                        .IsUnique()
-                        .HasFilter("[IdGroupMessageReport] IS NOT NULL");
-
-                    b.HasIndex("IdReported");
-
-                    b.HasIndex("IdReporter");
-
-                    b.HasIndex("IdSingleMessageReport")
-                        .IsUnique()
-                        .HasFilter("[IdSingleMessageReport] IS NOT NULL");
-
-                    b.ToTable("Report", (string)null);
-                });
-
             modelBuilder.Entity("ChatZone.Core.Models.SingleChat", b =>
                 {
                     b.Property<int>("IdSingleChat")
@@ -732,39 +687,6 @@ namespace ChatZone.Migrations
                     b.Navigation("Person");
                 });
 
-            modelBuilder.Entity("ChatZone.Core.Models.Report", b =>
-                {
-                    b.HasOne("ChatZone.Core.Models.GroupMessage", "GroupMessage")
-                        .WithOne("Report")
-                        .HasForeignKey("ChatZone.Core.Models.Report", "IdGroupMessageReport")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ChatZone.Core.Models.Person", "PersonReported")
-                        .WithMany("Reported")
-                        .HasForeignKey("IdReported")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("ChatZone.Core.Models.Person", "PersonReporter")
-                        .WithMany("Reporter")
-                        .HasForeignKey("IdReporter")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("ChatZone.Core.Models.SingleMessage", "SingleMessage")
-                        .WithOne("Report")
-                        .HasForeignKey("ChatZone.Core.Models.Report", "IdSingleMessageReport")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("GroupMessage");
-
-                    b.Navigation("PersonReported");
-
-                    b.Navigation("PersonReporter");
-
-                    b.Navigation("SingleMessage");
-                });
-
             modelBuilder.Entity("ChatZone.Core.Models.SingleChat", b =>
                 {
                     b.HasOne("ChatZone.Core.Models.City", "City")
@@ -838,12 +760,6 @@ namespace ChatZone.Migrations
                     b.Navigation("GroupMessages");
                 });
 
-            modelBuilder.Entity("ChatZone.Core.Models.GroupMessage", b =>
-                {
-                    b.Navigation("Report")
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("ChatZone.Core.Models.Person", b =>
                 {
                     b.Navigation("BlockedGroupMembers");
@@ -861,10 +777,6 @@ namespace ChatZone.Migrations
 
                     b.Navigation("QuickMessages");
 
-                    b.Navigation("Reported");
-
-                    b.Navigation("Reporter");
-
                     b.Navigation("SecondPerson");
 
                     b.Navigation("SingleMessages");
@@ -873,12 +785,6 @@ namespace ChatZone.Migrations
             modelBuilder.Entity("ChatZone.Core.Models.SingleChat", b =>
                 {
                     b.Navigation("SingleMessages");
-                });
-
-            modelBuilder.Entity("ChatZone.Core.Models.SingleMessage", b =>
-                {
-                    b.Navigation("Report")
-                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
