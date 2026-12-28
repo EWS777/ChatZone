@@ -19,20 +19,23 @@ public class RefreshHandler(
         
         var person = await dbContext.Persons.SingleOrDefaultAsync(x => x.RefreshToken == hashedRefreshToken, cancellationToken);
         
-        if (person is null) return Result<RefreshResponse>.Failure(new NotFoundException("User is not found!"));
+        if (person is null) return Result<RefreshResponse>.Failure(new SecurityTokenException("Invalid refresh token!"));
 
         if (person.RefreshTokenExp < DateTimeOffset.UtcNow) return Result<RefreshResponse>.Failure(new ExpiredTokenException("Refresh token expired"));
 
-        var currentHashedRefreshToken = SecurityHelper.HashRefreshToken(request.RefreshToken);
-        if (currentHashedRefreshToken != person.RefreshToken) return Result<RefreshResponse>.Failure(new SecurityTokenException("Invalid refresh token!"));
-        
         var generatedAccessToken = token.GenerateJwtToken(person.Username, person.Role, person.IdPerson);
         var newRefreshToken = SecurityHelper.GenerateRefreshToken();
 
-        person.RefreshToken = SecurityHelper.HashRefreshToken(newRefreshToken);
-        person.RefreshTokenExp = DateTimeOffset.UtcNow.AddDays(double.Parse(configuration["JWT:RefreshTokenExpDays"]!));
+        var newHashedRefreshToken = SecurityHelper.HashRefreshToken(newRefreshToken);
+        var newExpiration = DateTimeOffset.UtcNow.AddDays(double.Parse(configuration["JWT:RefreshTokenExpDays"]!));
         
-        await dbContext.SaveChangesAsync(cancellationToken);
+        // Set new token, if current token the same as in the database
+        var isUpdatedToken = await dbContext.Persons
+            .Where(x => x.IdPerson == person.IdPerson && x.RefreshToken == hashedRefreshToken)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(p => p.RefreshToken, newHashedRefreshToken)
+                .SetProperty(p => p.RefreshTokenExp, newExpiration), cancellationToken);
+        if (isUpdatedToken == 0) return Result<RefreshResponse>.Failure(new SecurityTokenException("Invalid refresh token!"));
         
         return Result<RefreshResponse>.Ok(new RefreshResponse
         {
