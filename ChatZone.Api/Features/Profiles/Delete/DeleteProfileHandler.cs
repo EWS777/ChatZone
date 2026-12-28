@@ -8,6 +8,7 @@ using ChatZone.Features.GroupMembers.LeaveGroup;
 using ChatZone.Features.Search.Cancel;
 using ChatZone.Shared.Context;
 using ChatZone.Shared.DTOs;
+using ChatZone.Shared.Hubs;
 using ChatZone.Shared.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,8 @@ namespace ChatZone.Features.Profiles.Delete;
 public class DeleteProfileHandler(
     ChatZoneDbContext dbContext,
     IConfiguration configuration,
-    IMediator mediator) : IRequestHandler<DeleteProfileRequest, Result<bool>>
+    IMediator mediator,
+    ChatGroupManager chatGroupManager) : IRequestHandler<DeleteProfileRequest, Result<bool>>
 {
     public async Task<Result<bool>> Handle(DeleteProfileRequest request, CancellationToken cancellationToken)
     {
@@ -39,6 +41,7 @@ public class DeleteProfileHandler(
         person.RefreshTokenExp = DateTimeOffset.MinValue;
         
         await dbContext.SaveChangesAsync(cancellationToken);
+        chatGroupManager.AbortConnections(request.IdPerson);
         
         return Result<bool>.Ok(true);
     }

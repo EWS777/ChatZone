@@ -6,10 +6,16 @@ namespace ChatZone.Shared.Hubs;
 // Tracks the hub connections of every user so that a user who loses access to a chat
 public class ChatGroupManager(IHubContext<ChatZoneHub> hubContext)
 {
-    private readonly ConcurrentDictionary<int, ConcurrentDictionary<string, byte>> _connections = new();
+    private readonly ConcurrentDictionary<int, ConcurrentDictionary<string, HubCallerContext>> _connections = new();
 
-    public void AddConnection(int idPerson, string connectionId) =>
-        _connections.GetOrAdd(idPerson, _ => new ConcurrentDictionary<string, byte>())[connectionId] = 0;
+    public void AddConnection(int idPerson, HubCallerContext context) =>
+        _connections.GetOrAdd(idPerson, _ => new ConcurrentDictionary<string, HubCallerContext>())[context.ConnectionId] = context;
+    
+    public void AbortConnections(int idPerson)
+    {
+        if (!_connections.TryGetValue(idPerson, out var connections)) return;
+        foreach (var context in connections.Values) context.Abort();
+    }
     
     public void RemoveConnection(int idPerson, string connectionId)
     {

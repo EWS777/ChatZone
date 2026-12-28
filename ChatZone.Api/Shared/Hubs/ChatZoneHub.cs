@@ -38,7 +38,7 @@ public class ChatZoneHub(IMediator mediator, ChatGroupManager chatGroupManager) 
         var idPerson = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!string.IsNullOrEmpty(idPerson))
         {
-            chatGroupManager.AddConnection(int.Parse(idPerson), Context.ConnectionId);
+            chatGroupManager.AddConnection(int.Parse(idPerson), Context);
 
             var groupChatResult = await mediator.Send(new GetActiveChatRequest { IdPerson = int.Parse(idPerson) });
             if (groupChatResult.IsSuccess && groupChatResult.Value.IsSingleChat != null && groupChatResult.Value.IdChat != null)
