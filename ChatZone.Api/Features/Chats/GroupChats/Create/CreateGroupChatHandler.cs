@@ -41,8 +41,13 @@ public class CreateGroupChatHandler(
             }
         };
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (!await dbContext.TrySetActiveChatAsync([request.IdPerson], cancellationToken))
+            return Result<int>.Failure(new ExistPersonException("You already have an active chat!"));
+
         await dbContext.GroupChats.AddAsync(chat, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Result<int>.Ok(chat.IdGroupChat);
     }
 }

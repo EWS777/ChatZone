@@ -15,6 +15,7 @@ public class Person
     public required DateTimeOffset RefreshTokenExp { get; set; }
     public LangList LangMenu { get; set; } = LangList.English;
     public bool IsDarkTheme { get; set; }
+    public bool HasActiveChat { get; set; }
     public bool IsFindRandomPerson { get; set; }
     public ThemeList? Theme { get; set; }
     public int? IdCountry { get; set; }

@@ -60,6 +60,11 @@ public class PersonEfConfig : IEntityTypeConfiguration<Person>
             .HasDefaultValue(false);
 
         builder
+            .Property(x => x.HasActiveChat)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder
             .HasIndex(x => x.RefreshToken)
             .IsUnique()
             .HasFilter("[RefreshToken] <> ''");

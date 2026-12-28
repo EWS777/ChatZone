@@ -18,9 +18,16 @@ public class FinishSingleChatHandler(
         var singleChat = await dbContext.SingleChats.FirstOrDefaultAsync(x => x.IdSingleChat == request.IdChat && (x.IdFirstPerson == request.IdPerson || x.IdSecondPerson == request.IdPerson) && x.FinishedAt == null, cancellationToken);
         if (singleChat is null) return Result<bool>.Failure(new NotFoundException("Active chat is not found or you don't have access!"));
         
-        singleChat.FinishedAt = DateTimeOffset.UtcNow;
-
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        
+        var ifChatFinishedByThisRequest = await dbContext.SingleChats
+            .Where(x => x.IdSingleChat == request.IdChat && x.FinishedAt == null)
+            .ExecuteUpdateAsync(x => x.SetProperty(c => c.FinishedAt, DateTimeOffset.UtcNow), cancellationToken);
+        if (ifChatFinishedByThisRequest == 0) return Result<bool>.Failure(new NotFoundException("Active chat is not found or you don't have access!"));
+        
+        await dbContext.SetNoActiveChatAsync([singleChat.IdFirstPerson, singleChat.IdSecondPerson], cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        
         var groupName = ChatGroupNames.Single(request.IdChat);
         await hubContext.Clients.Group(groupName).SendAsync("LeftChat", cancellationToken);
         await chatGroupManager.RemoveFromGroupAsync([singleChat.IdFirstPerson, singleChat.IdSecondPerson], groupName, cancellationToken);

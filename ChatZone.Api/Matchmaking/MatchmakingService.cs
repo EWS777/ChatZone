@@ -1,4 +1,5 @@
-﻿using ChatZone.Core.Models;
+﻿using ChatZone.Core.Extensions.Exceptions;
+using ChatZone.Core.Models;
 using ChatZone.Core.Models.Enums;
 using ChatZone.Features.Search.Find;
 using ChatZone.Shared.Context;
@@ -64,6 +65,13 @@ public class MatchmakingService(ChatZoneDbContext dbContext) : IMatchmakingServi
                     return Result<MatchResponse>.Ok(new MatchResponse { IsFound = false });
                 }
                 
+                // if one of person joined to another chat at the same time
+                if (!await dbContext.TrySetActiveChatAsync([currentPerson.IdPerson, partner.IdPerson], cancellationToken))
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return await RemoveBusyPersonsFromQueue(currentPerson.IdPerson, partner.IdPerson, cancellationToken);
+                }
+                
                 var isRandom = currentPerson.IsRandomPartner || partner.IsRandomPartner;
                 var newChat = new SingleChat
                 {
@@ -92,6 +100,22 @@ public class MatchmakingService(ChatZoneDbContext dbContext) : IMatchmakingServi
         }
         
         return Result<MatchResponse>.Ok(new MatchResponse { IsFound = false });
+    }
+
+    private async Task<Result<MatchResponse>> RemoveBusyPersonsFromQueue(int idCurrentPerson, int idPartner, CancellationToken cancellationToken)
+    {
+        var busyPersons = await dbContext.Persons
+            .Where(x => (x.IdPerson == idCurrentPerson || x.IdPerson == idPartner) && x.HasActiveChat)
+            .Select(x => x.IdPerson)
+            .ToListAsync(cancellationToken);
+
+        await dbContext.MatchQueues
+            .Where(x => busyPersons.Contains(x.IdPerson))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return busyPersons.Contains(idCurrentPerson)
+            ? Result<MatchResponse>.Failure(new ExistPersonException("You already have an active chat!"))
+            : Result<MatchResponse>.Ok(new MatchResponse { IsFound = false });
     }
 
     private static T? Common<T>(T? first, T? second) where T : struct =>

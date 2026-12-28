@@ -312,6 +312,11 @@ namespace ChatZone.Migrations
                     b.Property<DateTimeOffset?>("EmailConfirmTokenExp")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("HasActiveChat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int?>("IdCity")
                         .HasColumnType("int");
 

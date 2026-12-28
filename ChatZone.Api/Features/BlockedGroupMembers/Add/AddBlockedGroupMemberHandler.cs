@@ -25,6 +25,7 @@ public class AddBlockedGroupMemberHandler(
             .SingleOrDefaultAsync(x => x.IdChat == request.IdChat && x.IdGroupMember == request.IdBlockedPerson, cancellationToken);
         if (groupMember is null) return Result<bool>.Failure(new NotFoundException("Person is not found in group!"));
         
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         dbContext.GroupMembers.Remove(groupMember);
 
         await dbContext.BlockedGroupMembers.AddAsync(new BlockedGroupMember
@@ -34,6 +35,8 @@ public class AddBlockedGroupMemberHandler(
             BlockedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SetNoActiveChatAsync([request.IdBlockedPerson], cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         await dbContext.RefreshUserCountAsync(request.IdChat, cancellationToken);
 
         await chatGroupManager.RemoveFromGroupAsync(request.IdBlockedPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);

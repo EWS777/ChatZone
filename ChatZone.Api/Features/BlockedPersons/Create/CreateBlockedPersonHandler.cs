@@ -36,9 +36,18 @@ public class CreateBlockedPersonHandler(
         var activeChat = await dbContext.SingleChats.FirstOrDefaultAsync(x => x.FinishedAt == null &&
             ((x.IdFirstPerson == request.IdPerson && x.IdSecondPerson == request.IdPartnerPerson) ||
              (x.IdFirstPerson == request.IdPartnerPerson && x.IdSecondPerson == request.IdPerson)), cancellationToken);
-        if (activeChat is not null) activeChat.FinishedAt = DateTimeOffset.UtcNow;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (activeChat is not null)
+        {
+            var ifChatFinishedByThisRequest = await dbContext.SingleChats
+                .Where(x => x.IdSingleChat == activeChat.IdSingleChat && x.FinishedAt == null)
+                .ExecuteUpdateAsync(x => x.SetProperty(c => c.FinishedAt, DateTimeOffset.UtcNow), cancellationToken);
+            if (ifChatFinishedByThisRequest > 0) await dbContext.SetNoActiveChatAsync([request.IdPerson, request.IdPartnerPerson], cancellationToken);
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         if (activeChat is not null)
         {

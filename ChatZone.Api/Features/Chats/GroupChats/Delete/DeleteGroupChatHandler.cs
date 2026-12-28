@@ -1,3 +1,4 @@
+using System.Data;
 using ChatZone.Core.Extensions.Exceptions;
 using ChatZone.Shared.Context;
 using ChatZone.Shared.DTOs;
@@ -26,9 +27,13 @@ public class DeleteGroupChatHandler(
             .Select(x => x.IdGroupMember)
             .ToListAsync(cancellationToken);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await dbContext.Persons
+                .Where(x => dbContext.GroupMembers.Any(m => m.IdChat == request.IdGroup && m.IdGroupMember == x.IdPerson))
+                .ExecuteUpdateAsync(x => x.SetProperty(p => p.HasActiveChat, false), cancellationToken);
+
             await dbContext.GroupMembers
                 .Where(x => x.IdChat == request.IdGroup)
                 .ExecuteDeleteAsync(cancellationToken);

@@ -3,6 +3,7 @@ using ChatZone.Core.Models;
 using ChatZone.Shared.Context;
 using ChatZone.Shared.DTOs;
 using MediatR;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChatZone.Features.GroupMembers.Add;
@@ -26,6 +27,10 @@ public class AddGroupMemberHandler(ChatZoneDbContext dbContext) : IRequestHandle
         var isPersonBlocked = await dbContext.BlockedGroupMembers.AnyAsync(x => x.IdChat == request.IdGroup && x.IdBlockedPerson == request.IdPerson, cancellationToken);
         if (isPersonBlocked) return Result<bool>.Failure(new ForbiddenAccessException("You are blocked in this group!"));
         
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        if (!await dbContext.TrySetActiveChatAsync([request.IdPerson], cancellationToken))
+            return Result<bool>.Failure(new ExistPersonException("You already have an active chat!"));
+
         await dbContext.GroupMembers.AddAsync(new GroupMember
         {
             IdChat = request.IdGroup,
@@ -34,7 +39,17 @@ public class AddGroupMemberHandler(ChatZoneDbContext dbContext) : IRequestHandle
             JoinedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        // the group was deleted after the check above (547 = foreign key violation)
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 } sqlException
+                                                  && sqlException.Message.Contains("FK_GroupMember_GroupChat"))
+        {
+            return Result<bool>.Failure(new NotFoundException("Group chat is not found!"));
+        }
+        await transaction.CommitAsync(cancellationToken);
         await dbContext.RefreshUserCountAsync(request.IdGroup, cancellationToken);
         
         return Result<bool>.Ok(true);
