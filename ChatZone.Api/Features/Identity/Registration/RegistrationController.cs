@@ -23,11 +23,11 @@ public class RegistrationController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost]
     [Route("confirm")]
-    public async Task<ConfirmResponse> Confirm([FromQuery] string token, CancellationToken cancellationToken)
+    public async Task<IActionResult> Confirm([FromQuery] string token, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new ConfirmRequest { Token = token }, cancellationToken);
         
-        return result.Match<ConfirmResponse>(x => x, x => throw x);
+        return result.Match<IActionResult>(_ => Ok(new { message = "Email has been confirmed!" }), x => throw x);
     }
 
     [AllowAnonymous]
