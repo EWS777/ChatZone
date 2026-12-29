@@ -139,6 +139,12 @@ app.UseAuthentication();
 app.UseRateLimiter(); //after authentication to count requests per user
 app.UseAuthorization();
 app.UseAntiforgery();
+
+// validate Origin for WebSocket
+var webSocketOptions = new WebSocketOptions();
+foreach (var origin in allowedOrigins!) webSocketOptions.AllowedOrigins.Add(origin);
+app.UseWebSockets(webSocketOptions);
+
 app.MapHub<ChatZoneHub>("/chat").RequireAuthorization();
 
 app.MapControllers();
