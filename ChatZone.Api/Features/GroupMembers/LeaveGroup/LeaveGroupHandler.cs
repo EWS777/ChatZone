@@ -23,8 +23,8 @@ public class LeaveGroupHandler(
         dbContext.GroupMembers.Remove(groupMember);
         await dbContext.SaveChangesAsync(cancellationToken);
         await dbContext.SetNoActiveChatAsync([request.IdPerson], cancellationToken);
+        await dbContext.ChangeUserCountAsync(request.IdChat, -1, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await dbContext.RefreshUserCountAsync(request.IdChat, cancellationToken);
         await chatGroupManager.RemoveFromGroupAsync(request.IdPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         return Result<bool>.Ok(true);
     }

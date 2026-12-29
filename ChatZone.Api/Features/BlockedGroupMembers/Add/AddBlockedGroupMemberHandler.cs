@@ -36,8 +36,8 @@ public class AddBlockedGroupMemberHandler(
         }, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         await dbContext.SetNoActiveChatAsync([request.IdBlockedPerson], cancellationToken);
+        await dbContext.ChangeUserCountAsync(request.IdChat, -1, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await dbContext.RefreshUserCountAsync(request.IdChat, cancellationToken);
 
         await chatGroupManager.RemoveFromGroupAsync(request.IdBlockedPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         await hubContext.Clients.User(request.IdBlockedPerson.ToString()).SendAsync("BlockedIntoGroupChat", cancellationToken);

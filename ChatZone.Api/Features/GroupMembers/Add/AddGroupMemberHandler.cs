@@ -49,8 +49,8 @@ public class AddGroupMemberHandler(ChatZoneDbContext dbContext) : IRequestHandle
         {
             return Result<bool>.Failure(new NotFoundException("Group chat is not found!"));
         }
+        await dbContext.ChangeUserCountAsync(request.IdGroup, 1, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await dbContext.RefreshUserCountAsync(request.IdGroup, cancellationToken);
         
         return Result<bool>.Ok(true);
     }
