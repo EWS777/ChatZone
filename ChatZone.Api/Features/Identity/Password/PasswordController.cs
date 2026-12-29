@@ -5,6 +5,8 @@ using ChatZone.Features.Identity.Password.Update;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ChatZone.Shared.RateLimiting;
 
 namespace ChatZone.Features.Identity.Password;
 
@@ -15,6 +17,7 @@ public class PasswordController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost]
     [Route("reset-password")]
+    [EnableRateLimiting(HttpRateLimiter.Email)]
     public async Task<IActionResult> ResetPassword([FromQuery] ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);
@@ -67,6 +70,7 @@ public class PasswordController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPut]
     [Route("set-password")]
+    [EnableRateLimiting(HttpRateLimiter.Auth)]
     public async Task<IActionResult> SetNewPassword([FromBody] SetNewPasswordRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);

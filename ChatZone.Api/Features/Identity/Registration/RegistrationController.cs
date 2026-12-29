@@ -4,6 +4,8 @@ using ChatZone.Features.Identity.Registration.Register;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ChatZone.Shared.RateLimiting;
 
 namespace ChatZone.Features.Identity.Registration;
 
@@ -14,6 +16,7 @@ public class RegistrationController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost]
     [Route("register")]
+    [EnableRateLimiting(HttpRateLimiter.Email)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);
@@ -23,6 +26,7 @@ public class RegistrationController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost]
     [Route("confirm")]
+    [EnableRateLimiting(HttpRateLimiter.Auth)]
     public async Task<IActionResult> Confirm([FromQuery] string token, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new ConfirmRequest { Token = token }, cancellationToken);
@@ -33,6 +37,7 @@ public class RegistrationController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost]
     [Route("reconfirm")]
+    [EnableRateLimiting(HttpRateLimiter.Email)]
     public async Task<IActionResult> Reconfirm([FromQuery] string email, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new ReconfirmRequest { Email = email }, cancellationToken);

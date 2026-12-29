@@ -6,6 +6,8 @@ using MediatR;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ChatZone.Shared.RateLimiting;
 
 namespace ChatZone.Features.Identity.Authentication;
 
@@ -28,6 +30,7 @@ public class AuthenticationController(
     [AllowAnonymous]
     [HttpPost]
     [Route("login")]
+    [EnableRateLimiting(HttpRateLimiter.Auth)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(request, cancellationToken);
@@ -56,6 +59,7 @@ public class AuthenticationController(
     [AllowAnonymous]
     [HttpPost]
     [Route("refresh")]
+    [EnableRateLimiting(HttpRateLimiter.Refresh)]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var oldRefreshToken = Request.Cookies["RefreshToken"];

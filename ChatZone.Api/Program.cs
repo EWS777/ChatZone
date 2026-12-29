@@ -1,5 +1,4 @@
 using System.Text;
-using System.Threading.RateLimiting;
 using ChatZone.Core.Notifications;
 using ChatZone.Features.Identity.Authentication.Login;
 using ChatZone.Features.QuickMessages.Create;
@@ -8,11 +7,12 @@ using ChatZone.Shared.Context;
 using ChatZone.Shared.Context.Seed;
 using ChatZone.Shared.Hubs;
 using ChatZone.Shared.Middlewares;
+using ChatZone.Shared.RateLimiting;
 using ChatZone.Shared.Security;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
@@ -41,28 +41,19 @@ builder.Services.AddCors(options =>
     });
 });
 
-var requestLimit = builder.Configuration.GetValue("RateLimiting:RequestLimit", 50);
-var requestInSeconds = builder.Configuration.GetValue("RateLimiting:RequestInSeconds", 60);
-var queueLimit = builder.Configuration.GetValue("RateLimiting:QueueLimit", 2);
+var requestLimitSection = builder.Configuration.GetSection(RequestLimitOptions.SectionName);
+var requestLimits = requestLimitSection.Get<RequestLimitOptions>() ?? new RequestLimitOptions();
+requestLimits.ValidateLimitSettings(); //check rate limit settings before starting
 
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    
-    options.AddFixedWindowLimiter("RateLimitingPolicy", limiterOptions =>
-    {
-        limiterOptions.PermitLimit = requestLimit;
-        limiterOptions.Window = TimeSpan.FromSeconds(requestInSeconds);
-        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        limiterOptions.QueueLimit = queueLimit;
-    });
-});
+builder.Services.Configure<RequestLimitOptions>(requestLimitSection);
+builder.Services.AddSingleton<HubRateLimitFilter>();
+builder.Services.AddRateLimiter(options => HttpRateLimiter.Configure(options, requestLimits));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddEndpointsApiExplorer(); //to create Swagger
 builder.Services.AddSwaggerGen(); //to create Swagger
 builder.Services.AddControllersWithViews(); //find all classes derived from ControllerBase which can be used
-builder.Services.AddSignalR();
+builder.Services.AddSignalR(options => options.AddFilter<HubRateLimitFilter>());
 builder.Services.AddSingleton<ChatGroupManager>();
 
 builder.Services.AddFluentValidationAutoValidation();
@@ -144,12 +135,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAngular");
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter(); //after authentication to count requests per user
 app.UseAuthorization();
 app.UseAntiforgery();
 app.MapHub<ChatZoneHub>("/chat").RequireAuthorization();
 
-app.MapControllers().RequireRateLimiting("RateLimitingPolicy"); //with 'builder.Services.AddControllers();'
+app.MapControllers();
 
 app.Run();
