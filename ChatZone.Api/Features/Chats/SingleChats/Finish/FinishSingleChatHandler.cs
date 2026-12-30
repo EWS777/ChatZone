@@ -20,12 +20,9 @@ public class FinishSingleChatHandler(
         
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         
-        var ifChatFinishedByThisRequest = await dbContext.SingleChats
-            .Where(x => x.IdSingleChat == request.IdChat && x.FinishedAt == null)
-            .ExecuteUpdateAsync(x => x.SetProperty(c => c.FinishedAt, DateTimeOffset.UtcNow), cancellationToken);
-        if (ifChatFinishedByThisRequest == 0) return Result<bool>.Failure(new NotFoundException("Active chat is not found or you don't have access!"));
-        
-        await dbContext.SetNoActiveChatAsync([singleChat.IdFirstPerson, singleChat.IdSecondPerson], cancellationToken);
+        if (!await dbContext.TryFinishSingleChatAsync(singleChat, cancellationToken))
+            return Result<bool>.Failure(new NotFoundException("Active chat is not found or you don't have access!"));
+
         await transaction.CommitAsync(cancellationToken);
         
         var groupName = ChatGroupNames.Single(request.IdChat);

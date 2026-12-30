@@ -20,10 +20,7 @@ public class LeaveGroupHandler(
         if (groupMember.IsAdmin) return Result<bool>.Failure(new ForbiddenAccessException("You are an admin: assign a new admin or delete the group before leaving!"));
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        dbContext.GroupMembers.Remove(groupMember);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await dbContext.SetNoActiveChatAsync([request.IdPerson], cancellationToken);
-        await dbContext.ChangeUserCountAsync(request.IdChat, -1, cancellationToken);
+        await dbContext.RemoveGroupMemberAsync(groupMember, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         await chatGroupManager.RemoveFromGroupAsync(request.IdPerson, ChatGroupNames.Group(request.IdChat), cancellationToken);
         return Result<bool>.Ok(true);

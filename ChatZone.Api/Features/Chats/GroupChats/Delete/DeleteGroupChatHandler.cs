@@ -22,33 +22,11 @@ public class DeleteGroupChatHandler(
         var group = await dbContext.GroupChats.SingleOrDefaultAsync(x => x.IdGroupChat == request.IdGroup, cancellationToken);
         if (group is null) return Result<bool>.Failure(new NotFoundException("Group chat is not found!"));
 
-        var idMembers = await dbContext.GroupMembers
-            .Where(x => x.IdChat == request.IdGroup)
-            .Select(x => x.IdGroupMember)
-            .ToListAsync(cancellationToken);
-
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        List<int> idMembers;
         try
         {
-            await dbContext.Persons
-                .Where(x => dbContext.GroupMembers.Any(m => m.IdChat == request.IdGroup && m.IdGroupMember == x.IdPerson))
-                .ExecuteUpdateAsync(x => x.SetProperty(p => p.HasActiveChat, false), cancellationToken);
-
-            await dbContext.GroupMembers
-                .Where(x => x.IdChat == request.IdGroup)
-                .ExecuteDeleteAsync(cancellationToken);
-            
-            await dbContext.BlockedGroupMembers
-                .Where(x => x.IdChat == request.IdGroup)
-                .ExecuteDeleteAsync(cancellationToken);
-            
-            await dbContext.GroupMessages
-                .Where(x => x.IdChat == request.IdGroup)
-                .ExecuteDeleteAsync(cancellationToken);
-            
-            await dbContext.GroupChats
-                .Where(x => x.IdGroupChat == request.IdGroup)
-                .ExecuteDeleteAsync(cancellationToken);
+            idMembers = await dbContext.DeleteGroupChatDataAsync(request.IdGroup, cancellationToken);
             
             await transaction.CommitAsync(cancellationToken);
         }

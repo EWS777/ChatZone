@@ -105,7 +105,7 @@ public class MatchmakingService(ChatZoneDbContext dbContext) : IMatchmakingServi
     private async Task<Result<MatchResponse>> RemoveBusyPersonsFromQueue(int idCurrentPerson, int idPartner, CancellationToken cancellationToken)
     {
         var busyPersons = await dbContext.Persons
-            .Where(x => (x.IdPerson == idCurrentPerson || x.IdPerson == idPartner) && x.HasActiveChat)
+            .Where(x => (x.IdPerson == idCurrentPerson || x.IdPerson == idPartner) && (x.HasActiveChat || x.Role == PersonRole.Deleted))
             .Select(x => x.IdPerson)
             .ToListAsync(cancellationToken);
 
