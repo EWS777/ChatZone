@@ -16,16 +16,19 @@ public class ChangeAdminHandler(
     {
         if (request.IdNewAdminPerson == request.IdPerson) return Result<bool>.Failure(new ForbiddenAccessException("You are an admin already!"));
 
-        var currentAdmin = await dbContext.GroupMembers.SingleOrDefaultAsync(x => x.IdChat == request.IdGroup && x.IdGroupMember == request.IdPerson && x.IsAdmin, cancellationToken);
-        if (currentAdmin is null) return Result<bool>.Failure(new ForbiddenAccessException("You are not exist in this group or you are not an admin!"));
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        
+        var removeOldAdmin = await dbContext.GroupMembers
+            .Where(x => x.IdChat == request.IdGroup && x.IdGroupMember == request.IdPerson && x.IsAdmin)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsAdmin, false), cancellationToken);
+        if (removeOldAdmin == 0) return Result<bool>.Failure(new ForbiddenAccessException("You are not an admin of this group!"));
+        
+        var setNewAdmin = await dbContext.GroupMembers
+            .Where(x => x.IdChat == request.IdGroup && x.IdGroupMember == request.IdNewAdminPerson)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsAdmin, true), cancellationToken);
+        if (setNewAdmin == 0) return Result<bool>.Failure(new NotFoundException("Person is not found in group!"));
 
-        var newAdminPerson = await dbContext.GroupMembers.SingleOrDefaultAsync(x => x.IdChat == request.IdGroup && x.IdGroupMember == request.IdNewAdminPerson && !x.IsAdmin, cancellationToken);
-        if (newAdminPerson is null) return Result<bool>.Failure(new ForbiddenAccessException("You are not exist in this group or you are an admin already!"));
-
-        currentAdmin.IsAdmin = false;
-        newAdminPerson.IsAdmin = true;
-
-        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         await hubContext.Clients.User(request.IdPerson.ToString()).SendAsync("AdminChanged", false, cancellationToken);
         await hubContext.Clients.User(request.IdNewAdminPerson.ToString()).SendAsync("AdminChanged", true, cancellationToken);

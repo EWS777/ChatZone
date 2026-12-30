@@ -51,13 +51,12 @@ public class DeleteProfileHandler(
                 await dbContext.DeleteGroupChatDataAsync(groupMember.IdChat, cancellationToken);
                 isGroupDeleted = true;
             }
-            else
-            {
-                newAdmin.IsAdmin = true;
-            }
         }
 
         if (groupMember is not null && !isGroupDeleted) await dbContext.RemoveGroupMemberAsync(groupMember, cancellationToken);
+
+        // after removing previous admin we can set new admin in group
+        if (newAdmin is not null) newAdmin.IsAdmin = true;
 
         person.Role = PersonRole.Deleted;
         person.Username = $"del_{person.IdPerson}";

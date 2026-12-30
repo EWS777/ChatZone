@@ -27,6 +27,12 @@ public class GroupMemberEfConfig : IEntityTypeConfiguration<GroupMember>
             .IsRequired()
             .HasDefaultValue(false);
 
+        // can be just one admin in group
+        builder
+            .HasIndex(x => x.IdChat)
+            .IsUnique()
+            .HasFilter("[IsAdmin] = 1");
+
         builder
             .Property(x => x.JoinedAt)
             .IsRequired();

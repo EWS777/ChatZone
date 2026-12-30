@@ -183,6 +183,10 @@ namespace ChatZone.Migrations
 
                     b.HasKey("IdChat", "IdGroupMember");
 
+                    b.HasIndex("IdChat")
+                        .IsUnique()
+                        .HasFilter("[IsAdmin] = 1");
+
                     b.HasIndex("IdGroupMember")
                         .IsUnique();
 
